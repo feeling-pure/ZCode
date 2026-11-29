@@ -92,6 +92,31 @@ describe("resolveActiveSystemPromptTemplate", () => {
     // 旧模板的生效结果是「只有自定义正文」，dynamic 段全部关闭。
     expect(resolved?.sections.codeStyle.enabled).toBe(false);
     expect(resolved?.sections.contextManagement.enabled).toBe(false);
+    expect(resolved?.sections.finishingWork.enabled).toBe(false);
+    expect(resolved?.sections.memoryNotes.enabled).toBe(false);
+  });
+
+  it("缺少 finishingWork 与 memoryNotes 的已保存模板按关闭补齐", async () => {
+    const defaults = createDefaultSystemPromptSections();
+    const { finishingWork: _finishingWork, memoryNotes: _memoryNotes, ...sections } = defaults;
+    await writeDocument({
+      version: 1,
+      activeTemplateId: TEMPLATE_ID,
+      templates: [
+        {
+          id: TEMPLATE_ID,
+          name: "Saved before 4.0 sections",
+          description: "",
+          body: "You are a custom agent.",
+          sections,
+          updatedAt: 1,
+        },
+      ],
+    });
+    const resolved = await resolveActiveSystemPromptTemplate(env());
+    expect(resolved?.sections.finishingWork).toEqual({ enabled: false, text: null });
+    expect(resolved?.sections.memoryNotes).toEqual({ enabled: false, text: null });
+    expect(resolved?.sections.codeStyle.enabled).toBe(true);
   });
 
   it("正文为空但有段落配置时仍然生效", async () => {

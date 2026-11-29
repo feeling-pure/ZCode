@@ -4,6 +4,8 @@ import {
   COMMUNICATION_PROMPT,
   CONTEXT_MANAGEMENT_PROMPT,
   ACT_DONT_REDERIVE_PROMPT,
+  FINISHING_WORK_PROMPT,
+  MEMORY_NOTES_PROMPT,
   PRODUCT_IDENTITY_PROMPT,
   PRONOUNS_PROMPT,
   type SystemPromptSections,
@@ -26,6 +28,8 @@ export const EDITABLE_SECTION_DEFAULTS = {
   pronouns: PRONOUNS_PROMPT,
   actionCaution: ACTION_CAUTION_PROMPT,
   contextManagement: [CONTEXT_MANAGEMENT_PROMPT, ACT_DONT_REDERIVE_PROMPT].join("\n\n"),
+  finishingWork: FINISHING_WORK_PROMPT,
+  memoryNotes: MEMORY_NOTES_PROMPT,
 } as const;
 
 export type EditableSectionKey = keyof typeof EDITABLE_SECTION_DEFAULTS;
@@ -37,6 +41,8 @@ const EDITABLE_SECTION_ORDER: readonly EditableSectionKey[] = [
   "pronouns",
   "actionCaution",
   "contextManagement",
+  "finishingWork",
+  "memoryNotes",
 ];
 
 const TOGGLE_SECTION_ORDER: readonly ToggleSectionKey[] = [

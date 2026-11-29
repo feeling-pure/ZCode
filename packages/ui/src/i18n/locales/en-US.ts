@@ -4029,6 +4029,12 @@ const enUS: Record<string, string> = {
   "settings.systemPrompt.section.contextManagement.label": "Context management",
   "settings.systemPrompt.section.contextManagement.description":
     "Long-context compaction note plus the act-don't-rederive constraint.",
+  "settings.systemPrompt.section.finishingWork.label": "Finishing work",
+  "settings.systemPrompt.section.finishingWork.description":
+    "Don't stop while requested work is still owed; handle ordinary blockers, still confirm risky actions.",
+  "settings.systemPrompt.section.memoryNotes.label": "Memory notes",
+  "settings.systemPrompt.section.memoryNotes.description":
+    "Save only durable facts that would change later behavior. Takes precedence over Memory.",
   "settings.systemPrompt.section.desktopContext.label": "Desktop context",
   "settings.systemPrompt.section.desktopContext.description":
     "Gen UI and inline code comment conventions; the text embeds the session output directory. Desktop only.",

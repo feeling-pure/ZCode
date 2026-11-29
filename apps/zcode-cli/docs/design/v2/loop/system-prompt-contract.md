@@ -114,8 +114,9 @@ boundary is:
 ### Finishing work and memory notes
 
 Items 7 and 8 are sent for every model; there is no per-model switch. They
-belong to the default system prompt: workflow actors, subagents and a custom
-system prompt skip both. A legacy script workflow child that runs on the default
+belong to the default system prompt: workflow actors and subagents skip both. A custom
+system prompt sends a section only when that template section is enabled, using the
+template text or this default when the template text is empty. A legacy script workflow child that runs on the default
 prompt keeps them, as it keeps the other default dynamic sections.
 `# Memory, notes and feedback` is sent with or without a Memory
 root; its own first paragraph says the saving rules apply only when the session
@@ -386,8 +387,8 @@ Required Explore prompt behavior:
   act-don't-rederive guidance, `# Finishing work`, `# Memory, notes and feedback`
   (default prompt only, every model, with or without a Memory root), and (only when
   the total-tokens reminder is on) the `<total_tokens>15000000 tokens left</total_tokens>`
-  line in that order. Workflow actors, subagents and custom system prompts do not
-  include the two sections.
+  line in that order. Workflow actors and subagents do not
+  include the two sections. A custom system prompt includes each only when its template section is enabled.
   Environment, model, output
   style, date, and Git are separate dynamic attachments. It excludes the long-form communication,
   code-comment, and autonomy appendices.

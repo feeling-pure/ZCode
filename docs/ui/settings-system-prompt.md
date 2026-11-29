@@ -33,6 +33,8 @@
         "sessionGuidance":   { "enabled": true },
         "memory":            { "enabled": true },
         "contextManagement": { "enabled": true, "text": null },
+        "finishingWork":     { "enabled": false, "text": null },
+        "memoryNotes":       { "enabled": false, "text": null },
         "desktopContext":    { "enabled": true }
       },
       "updatedAt": 1760000000000
@@ -48,10 +50,11 @@ schema 定义在 `packages/shared/src/systemPromptTemplates.ts`，服务端保�
 启用自定义模板 = 走 CLI 既有 `customSystemPrompt` 路径（`ContextBuilder.build()`）：
 
 - **替换** stable body（`identity` 段：intro + 安全声明 + `# Harness`）；
-- 自定义正文之后，按 `sections` 逐段拼接内置段落，**跳过关闭的段**：Desktop context、Dynamic Behavior（代码风格 / 代词 / 危险操作确认三段独立开关）、Session Guidance、Memory、Context Management、Total Tokens（机制段，始终发送）、Git 快照（机制段，不提供开关）；
+- 自定义正文之后，按 `sections` 逐段拼接内置段落，**跳过关闭的段**：Desktop context、Dynamic Behavior（代码风格 / 代词 / 危险操作确认三段独立开关）、Session Guidance、Memory、Context Management、Finishing work、Memory notes、Total Tokens（机制段，始终发送）、Git 快照（机制段，不提供开关）；
 - **仍然发送**：环境/模型公告、技能列表、用户指令（AGENTS.md）、当前日期；
 - `sections.productIdentity.enabled = false` 时不发送 `system[0]` 的 CLI prefix；`text` 非空时用自定义身份句替换默认 `You are ZCode, an interactive agent`；
 - `text: null` 表示使用默认文案（`@zcode/shared` 常量，与 CLI 默认路径同源），「还原默认」即置回 `null`；
+- `finishingWork` / `memoryNotes` 默认为关闭。已保存、字段缺失的模板读入时补成关闭，不改变当时的生效结果；开启后可编辑，空文本不发送；
 - 带运行时插值的段落（`sessionGuidance` / `memory` / `desktopContext`）只能开关，不能编辑；
 - 优先级：调用方显式传入的 `runtimeConfig.systemPrompt`（workflow 脚本、内嵌调用）高于本文件；文件只在没有显式提示词/段落配置时生效；
 - 子代理（`SubagentContextBuilder`）、compact 摘要、标题生成、Memory agent 等独立提示词不受影响；workflow actor 与 legacy workflow child 不继承本模板（`script-workflow-child-runtime.ts` 显式剥离 `systemPrompt` 与 `systemPromptSections`）；

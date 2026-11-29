@@ -1775,6 +1775,31 @@ describe("context builder — workflow actor identity", () => {
       (section) => section.source === "context_management",
     );
     expect(contextManagement?.content).toContain("# Context management");
+    // 收尾与记忆笔记默认关闭，不改变已有自定义模板的生效结果。
+    expect(sources).not.toContain("finishing_work");
+    expect(sources).not.toContain("memory_notes");
+  });
+
+  it("sends finishing work and memory notes only when the template enables them", () => {
+    const enabled = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo,
+      customSystemPrompt: "You are a private assistant.",
+      systemPromptSections: {
+        ...createDefaultSystemPromptSections(),
+        finishingWork: { enabled: true, text: null },
+        memoryNotes: { enabled: true, text: "Remember this." },
+      },
+    }).build();
+    const finishing = enabled.sections.find((section) => section.source === "finishing_work");
+    const notes = enabled.sections.find((section) => section.source === "memory_notes");
+    expect(finishing?.content.startsWith("# Finishing work\n")).toBe(true);
+    expect(notes?.content).toBe("Remember this.");
+    const finishingIndex = enabled.sections.findIndex((section) => section.source === "finishing_work");
+    const notesIndex = enabled.sections.findIndex((section) => section.source === "memory_notes");
+    const tokensIndex = enabled.sections.findIndex((section) => section.source === "total_tokens");
+    expect(finishingIndex).toBeLessThan(notesIndex);
+    expect(notesIndex).toBeLessThan(tokensIndex);
   });
 
   it("uses edited section text instead of the default copy", () => {

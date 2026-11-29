@@ -3762,6 +3762,12 @@ const zhCN: Record<string, string> = {
   "settings.systemPrompt.section.contextManagement.label": "上下文管理",
   "settings.systemPrompt.section.contextManagement.description":
     "长上下文压缩说明与“有足够信息就直接行动”的约束。",
+  "settings.systemPrompt.section.finishingWork.label": "收尾",
+  "settings.systemPrompt.section.finishingWork.description":
+    "未完成的工作不要停；普通障碍先自行处理，危险操作仍需确认。",
+  "settings.systemPrompt.section.memoryNotes.label": "记忆笔记",
+  "settings.systemPrompt.section.memoryNotes.description":
+    "只保存会改变以后行为、且跨会话仍成立的内容；覆盖记忆段。",
   "settings.systemPrompt.section.desktopContext.label": "桌面上下文",
   "settings.systemPrompt.section.desktopContext.description":
     "Gen UI 与行内代码注释约定，正文含会话输出目录，不可编辑；仅桌面生效。",

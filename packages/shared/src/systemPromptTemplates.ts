@@ -76,6 +76,28 @@ export const DEFAULT_CONTEXT_MANAGEMENT_SECTION = [
   ACT_DONT_REDERIVE_PROMPT,
 ].join("\n\n");
 
+/** 默认提示词收尾段。自定义模板可关、可改；默认路径始终发送这份文案。 */
+export const FINISHING_WORK_PROMPT =
+  "# Finishing work\nEnding your turn means your work stops there until asked to continue, and you should not stop unless needed. Please avoid stopping while work the user asked for is still owed. Status notes are welcome, and so are your recommendations on open decisions, but do not stop unnecessarily and carry on with whatever does not depend on the user's answer. If you notice yourself inviting the user to redirect you or offering to wait, instead proceed on the next part of the task. You may meet ordinary obstacles like errors, timeouts, locked files, empty results or failing tools. Diagnose them first, and when they are not real blockers, work through them with the access you have (wait and retry, fix the request, use another tool or source) rather than stopping or checking in. If someone clearly decided something is a hard blocker, such as a file marked not to be touched, access that was intentionally withheld, or a safety guardrail, leave it alone, say plainly what you found, and look for another way to finish the task. Stopping before the task is complete can rarely be merited, i.e. when the task can't move forward without user input, or where the blocker is deliberate and should not be worked past. This does not override the need for confirmation on risky or destructive actions.";
+
+/** 记忆保存补充段，覆盖 Memory 段。没有记忆目录时默认路径也发，段内说明适用条件。 */
+export const MEMORY_NOTES_PROMPT = [
+  "# Memory, notes and feedback",
+  "This adds to the Memory section and takes precedence over it. The rules about saving apply only if this session has a directory for saving memories.",
+  "",
+  "Save only what is applicable and durable:",
+  "applicable: it would directly change your behavior in future sessions, such as an approach the user corrected or steered you away from, or a standing preference they expressed. Not ambient code context or state.",
+  "durable: it applies to multiple future sessions and tasks, not just this one. Not transient task plans or status. If you are uncertain whether something is durable, assume it is not and do not save it.",
+  "",
+  "Avoid saving an unnecessary record of completed work (commits, merges, review outcomes, status summaries). Pointers to external resources and environment facts the user would otherwise have to restate are still worth saving.",
+  "",
+  "Don't overindex on soft feedback - give it the appropriate weight based on the context, and if you can't tell whether it's an instruction or just a comment, ask once but carry on. When saving feedback, record the specifics (what, who, when, why, scope) and label your own interpretations as yours.",
+  "",
+  "Same for your notes - if they contain some caution or limitation, question whether the reason still holds and drop it if not. This isn't a reason to take risky, irreversible, destructive actions without confirmation though, and an old or general go-ahead doesn't count as confirmation, so if the caution is about these kinds of actions then keep it until a human gives confirmation (even if you wrote it yourself).",
+  "",
+  "Don't create planning, decision, or analysis documents unless the user asks for them — work from the context, not intermediate files.",
+].join("\n");
+
 /**
  * 可编辑段落：`enabled` 控制是否拼接，`text` 为 null 时用上方默认常量。
  * 带运行时插值（memoryRoot、技能列表、Gen UI 目录）的段落只能是开关。
@@ -98,6 +120,8 @@ export const systemPromptSectionsSchema = z
     sessionGuidance: toggleSectionSchema,
     memory: toggleSectionSchema,
     contextManagement: editableSectionSchema,
+    finishingWork: editableSectionSchema,
+    memoryNotes: editableSectionSchema,
     desktopContext: toggleSectionSchema,
   })
   .strict();
@@ -114,6 +138,9 @@ export function createDefaultSystemPromptSections(): SystemPromptSections {
     sessionGuidance: { enabled: true },
     memory: { enabled: true },
     contextManagement: { enabled: true, text: null },
+    // 4.0 新增段。默认关：已有「复制内置再关掉其余段」的模板不会突然多出这两段。
+    finishingWork: { enabled: false, text: null },
+    memoryNotes: { enabled: false, text: null },
     desktopContext: { enabled: true },
   };
 }
@@ -135,15 +162,28 @@ const systemPromptTemplateObjectSchema = z
  * 旧版只有 `suppressProductIdentity`（true = 不发送 CLI prefix）；读到旧形状时映射为
  * 「产品身份声明关闭、其余段落全关」，保持旧模板的生效结果不变。
  */
+function withClosedNewSections(sections: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...sections,
+    finishingWork: sections.finishingWork ?? { enabled: false, text: null },
+    memoryNotes: sections.memoryNotes ?? { enabled: false, text: null },
+  };
+}
+
 export const systemPromptTemplateSchema = z.preprocess((value) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
   const template = value as Record<string, unknown>;
-  if (template.sections !== undefined) return value;
+  if (template.sections !== undefined) {
+    const sections = template.sections;
+    if (!sections || typeof sections !== "object" || Array.isArray(sections)) return value;
+    // 已保存模板没有 4.0 这两段时按关闭补齐，不改变当时的生效结果。
+    return { ...template, sections: withClosedNewSections(sections as Record<string, unknown>) };
+  }
   const { suppressProductIdentity, ...rest } = template;
   const defaults = createDefaultSystemPromptSections();
   return {
     ...rest,
-    sections: {
+    sections: withClosedNewSections({
       ...defaults,
       productIdentity: { enabled: suppressProductIdentity !== true, text: null },
       codeStyle: { enabled: false, text: null },
@@ -153,7 +193,7 @@ export const systemPromptTemplateSchema = z.preprocess((value) => {
       memory: { enabled: false },
       contextManagement: { enabled: false, text: null },
       desktopContext: { enabled: false },
-    },
+    }),
   };
 }, systemPromptTemplateObjectSchema);
 

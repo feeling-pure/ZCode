@@ -24,6 +24,8 @@ import { buildDesktopContextSection } from "./sections/desktop.js";
 import {
   ACTION_CAUTION_PROMPT,
   COMMUNICATION_PROMPT,
+  FINISHING_WORK_PROMPT,
+  MEMORY_NOTES_PROMPT,
   PRODUCT_IDENTITY_PROMPT,
   PRONOUNS_PROMPT,
   type SystemPromptSections,
@@ -196,7 +198,10 @@ export class ContextBuilder {
       if (contextManagement) sections.push(contextManagement);
       // 工作流子代理有自己的收尾契约，不收主会话的这两段。
       if (!isWorkflowActor) {
-        sections.push(buildFinishingWorkSection(), buildMemoryNotesSection());
+        const finishingWork = buildFinishingWorkSection();
+        const memoryNotes = buildMemoryNotesSection();
+        if (finishingWork) sections.push(finishingWork);
+        if (memoryNotes) sections.push(memoryNotes);
       }
       const totalTokensSection = buildTotalTokensSection(this.config.totalTokensReminder === true);
       if (totalTokensSection) {
@@ -253,9 +258,10 @@ export class ContextBuilder {
 
   /**
    * 自定义路径的 dynamic 段拼接。顺序与默认路径一致（desktop → dynamic behavior →
-   * session guidance → memory → context management → total tokens），跳过关闭的段。
+   * session guidance → memory → context management → finishing work → memory notes →
+   * total tokens），跳过关闭的段。
    * total_tokens 与 Git 快照不进模板开关：预算行在自定义路径始终发送，Git 仍按
-   * context-refresh 的判据跳过。Finishing work 与 memory notes 只属于默认提示词，自定义路径不发。
+   * context-refresh 的判据跳过。
    * promptSections 缺席时保持旧语义：只发环境公告。
    */
   private pushEnabledSections(
@@ -311,6 +317,20 @@ export class ContextBuilder {
         resolveSectionText(promptSections.contextManagement.text, DEFAULT_CONTEXT_MANAGEMENT_TEXT),
       );
       if (contextManagement) sections.push(contextManagement);
+    }
+
+    if (promptSections.finishingWork.enabled) {
+      const finishingWork = buildFinishingWorkSection(
+        resolveSectionText(promptSections.finishingWork.text, FINISHING_WORK_PROMPT),
+      );
+      if (finishingWork) sections.push(finishingWork);
+    }
+
+    if (promptSections.memoryNotes.enabled) {
+      const memoryNotes = buildMemoryNotesSection(
+        resolveSectionText(promptSections.memoryNotes.text, MEMORY_NOTES_PROMPT),
+      );
+      if (memoryNotes) sections.push(memoryNotes);
     }
 
     const totalTokensSection = buildTotalTokensSection(true);
