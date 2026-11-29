@@ -2,14 +2,15 @@
 // CLI Prefix Section Builder
 // ============================================================
 
+import { PRODUCT_IDENTITY_PROMPT } from "@zcode/shared";
 import type { ContextSection } from "../types.js";
 import { estimateTokens } from "../utils.js";
 
-const CLI_PREFIX_PROMPT = "You are ZCode, an interactive agent";
-
-export function buildCliPrefixSection(): ContextSection {
-  const content = CLI_PREFIX_PROMPT;
-
+/**
+ * 产品身份声明。默认文案在 @zcode/shared，设置页「系统提示词」的段落开关可以关闭整段
+ * 或替换文案（高级配置）；不传时逐字等于内置默认。
+ */
+export function buildCliPrefixSection(content = PRODUCT_IDENTITY_PROMPT): ContextSection {
   return {
     name: "CLI Prefix",
     source: "cli_prefix",

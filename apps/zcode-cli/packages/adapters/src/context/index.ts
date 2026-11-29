@@ -384,3 +384,8 @@ async function isFile(path: string): Promise<boolean> {
     return false;
   }
 }
+
+export {
+  resolveActiveSystemPromptTemplate,
+  type ResolvedSystemPromptTemplate,
+} from "./system-prompt.js";

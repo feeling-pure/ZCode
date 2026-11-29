@@ -80,7 +80,7 @@ describe("设置页个性化（自定义指令）E2E", () => {
     await waitForWorkspaceApp(DEFAULT_WORKSPACE, 30000);
   });
 
-  it("PZ-00: 个性化是「Agent 能力」组的第一项", async () => {
+  it("PZ-00: 个性化紧随「系统提示词」，位于「Agent 能力」组内", async () => {
     await clickTestIdByDom(TID_TASK_SETTINGS_BUTTON, { timeout: 15000 });
     await $(sel(TID_SETTINGS_PAGE)).waitForDisplayed({ timeout: 15000 });
 
@@ -94,7 +94,8 @@ describe("设置页个性化（自定义指令）E2E", () => {
       );
     });
     expect(groupSections).not.toBeNull();
-    expect(groupSections?.[0]).toBe("personalization");
+    expect(groupSections?.[0]).toBe("systemPrompt");
+    expect(groupSections?.[1]).toBe("personalization");
     expect(groupSections).toContain("memory");
   });
 

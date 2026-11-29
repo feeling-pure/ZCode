@@ -22,6 +22,14 @@ import { buildMemorySection } from "./sections/memory.js";
 import { ACTIVE_PROJECT_MEMORY_RETRIEVAL_BRANCH } from "../memory/project-memory-retrieval-branch.js";
 import { buildDesktopContextSection } from "./sections/desktop.js";
 import {
+  ACTION_CAUTION_PROMPT,
+  COMMUNICATION_PROMPT,
+  PRODUCT_IDENTITY_PROMPT,
+  PRONOUNS_PROMPT,
+  type SystemPromptSections,
+} from "@zcode/shared";
+import {
+  DEFAULT_CONTEXT_MANAGEMENT_TEXT,
   buildContextManagementSection,
   buildDynamicBehaviorSection,
   buildFinishingWorkSection,
@@ -29,6 +37,11 @@ import {
   buildSessionGuidanceSection,
   buildTotalTokensSection,
 } from "./dynamic-sections.js";
+
+/** 段落配置里 text 为 null 时回落到默认文案。 */
+function resolveSectionText(text: string | null, fallback: string): string {
+  return text === null || text.trim().length === 0 ? fallback : text;
+}
 
 // -----------------------------------------------
 // Context Builder
@@ -87,11 +100,14 @@ export class ContextBuilder {
     // 自定义 system prompt 原样发送，不 trim；只有全空白时视为未设置。
     const customSystemPrompt = this.config.customSystemPrompt;
     const hasCustomSystemPrompt = Boolean(customSystemPrompt?.trim());
+    // 模板可以只保留内置段落（正文为空），因此「提供了段落配置」本身也走自定义路径。
+    const promptSections = this.config.systemPromptSections;
+    const usesCustomPath = hasCustomSystemPrompt || promptSections !== undefined;
     // 工作流子代理身份：第三条路径。与
     // customSystemPrompt 互斥——两者同在只可能是接线错误（persona 该经 workflowActor 进来，
     // 不该再塞 systemPrompt），大声失败而不是默默二选一。
     const workflowActor = this.config.workflowActor;
-    if (workflowActor !== undefined && hasCustomSystemPrompt) {
+    if (workflowActor !== undefined && usesCustomPath) {
       throw new Error(
         "ContextBuilder: workflowActor and customSystemPrompt are mutually exclusive",
       );
@@ -99,10 +115,16 @@ export class ContextBuilder {
     const isWorkflowActor = workflowActor !== undefined;
     const midConversationSystem = this.config.midConversationSystem !== false;
 
-    // 1. CLI / 产品前缀。工作流子代理只向脚本返回结果，
+    // 1. CLI / 产品身份前缀。工作流子代理只向脚本返回结果，
     // 不使用面向用户交互的身份前缀，直接以工作流身份开头。
+    // 用户模板可以关闭这一整段，或用自定义文案替换默认身份句。
     if (!isWorkflowActor) {
-      sections.push(buildCliPrefixSection());
+      const identity = promptSections?.productIdentity;
+      if (identity === undefined) {
+        sections.push(buildCliPrefixSection());
+      } else if (identity.enabled) {
+        sections.push(buildCliPrefixSection(resolveSectionText(identity.text, PRODUCT_IDENTITY_PROMPT)));
+      }
     }
 
     // 2. Stable agent behavior or custom prompt body
@@ -118,7 +140,8 @@ export class ContextBuilder {
       );
     } else if (workflowActor !== undefined) {
       sections.push(buildWorkflowActorIdentitySection(workflowActor, midConversationSystem));
-    } else {
+    } else if (promptSections === undefined) {
+      // 模板提供段落配置但没有正文时不再回落到默认身份段：stable body 由用户决定。
       sections.push(buildIdentitySection(activeOutputStyle, midConversationSystem));
     }
 
@@ -130,19 +153,19 @@ export class ContextBuilder {
     );
 
     // 3. Dynamic system context
-    // custom prompt 不是只替换 stable body，而是跳过默认 system prompt 的动态段；否则用户
-    // 提供 custom prompt 后仍会混入 Session Guidance 等动态 system 段。
+    // 默认路径发全部内置段；自定义路径只发用户开启的段（顺序与默认路径一致）。
     // 工作流子代理跳过其中面向「与用户对话」的三段（desktop、Dynamic Behavior、session
     // guidance——契约里已把 Report outcomes faithfully 搬过去），也跳过 Finishing work 与
     // memory notes 两段；保留 memory、Context management 与 token 预算行。
-    if (!hasCustomSystemPrompt) {
+    if (!usesCustomPath) {
       if (!isWorkflowActor && this.config.presentationSurface === "zcode_desktop") {
         sections.push(buildDesktopContextSection(Boolean(this.config.genUiOutputDirectory)));
       }
 
       // behaviour part right after stable sp...
       if (!isWorkflowActor) {
-        sections.push(buildDynamicBehaviorSection());
+        const dynamicBehavior = buildDynamicBehaviorSection();
+        if (dynamicBehavior) sections.push(dynamicBehavior);
       }
 
       // Session-specific guidance
@@ -168,8 +191,9 @@ export class ContextBuilder {
       }
       sections.push(...environmentSections);
 
-      // Context Management
-      sections.push(buildContextManagementSection());
+      // Context Management。4.0 起默认文案可能为空，空则不发这一段。
+      const contextManagement = buildContextManagementSection();
+      if (contextManagement) sections.push(contextManagement);
       // 工作流子代理有自己的收尾契约，不收主会话的这两段。
       if (!isWorkflowActor) {
         sections.push(buildFinishingWorkSection(), buildMemoryNotesSection());
@@ -184,7 +208,7 @@ export class ContextBuilder {
         sections.push(gitSystemContextSection);
       }
     } else {
-      sections.push(...environmentSections);
+      this.pushEnabledSections(sections, promptSections, environmentSections);
     }
 
     // 4. Skill 列表不在这里渲染：由 runtime 的 skills_listing 收集器按实时目录追加增量
@@ -225,6 +249,72 @@ export class ContextBuilder {
       systemMessages,
       metaUserAttachments,
     };
+  }
+
+  /**
+   * 自定义路径的 dynamic 段拼接。顺序与默认路径一致（desktop → dynamic behavior →
+   * session guidance → memory → context management → total tokens），跳过关闭的段。
+   * total_tokens 与 Git 快照不进模板开关：预算行在自定义路径始终发送，Git 仍按
+   * context-refresh 的判据跳过。Finishing work 与 memory notes 只属于默认提示词，自定义路径不发。
+   * promptSections 缺席时保持旧语义：只发环境公告。
+   */
+  private pushEnabledSections(
+    sections: ContextSection[],
+    promptSections: SystemPromptSections | undefined,
+    environmentSections: readonly ContextSection[],
+  ): void {
+    sections.push(...environmentSections);
+    if (!promptSections || this.config.workflowActor) return;
+
+    if (this.config.presentationSurface === "zcode_desktop" && promptSections.desktopContext.enabled) {
+      sections.push(buildDesktopContextSection(Boolean(this.config.genUiOutputDirectory)));
+    }
+
+    if (
+      promptSections.codeStyle.enabled ||
+      promptSections.pronouns.enabled ||
+      promptSections.actionCaution.enabled
+    ) {
+      const paragraphs = [
+        promptSections.codeStyle.enabled
+          ? resolveSectionText(promptSections.codeStyle.text, COMMUNICATION_PROMPT)
+          : undefined,
+        promptSections.pronouns.enabled
+          ? resolveSectionText(promptSections.pronouns.text, PRONOUNS_PROMPT)
+          : undefined,
+        promptSections.actionCaution.enabled
+          ? resolveSectionText(promptSections.actionCaution.text, ACTION_CAUTION_PROMPT)
+          : undefined,
+      ].filter((paragraph): paragraph is string => paragraph !== undefined);
+      const dynamicBehavior = buildDynamicBehaviorSection(paragraphs);
+      if (dynamicBehavior) sections.push(dynamicBehavior);
+    }
+
+    if (promptSections.sessionGuidance.enabled) {
+      const sessionGuidance = buildSessionGuidanceSection(
+        this.config.guidanceToolNames ?? [],
+        (this.config.skills?.skills.length ?? 0) > 0,
+      );
+      if (sessionGuidance) sections.push(sessionGuidance);
+    }
+
+    if (promptSections.memory.enabled && this.config.memoryRoot) {
+      const memorySection = buildMemorySection(
+        this.config.memoryRoot,
+        ACTIVE_PROJECT_MEMORY_RETRIEVAL_BRANCH,
+      );
+      if (memorySection) sections.push(memorySection);
+    }
+
+    if (promptSections.contextManagement.enabled) {
+      const contextManagement = buildContextManagementSection(
+        resolveSectionText(promptSections.contextManagement.text, DEFAULT_CONTEXT_MANAGEMENT_TEXT),
+      );
+      if (contextManagement) sections.push(contextManagement);
+    }
+
+    const totalTokensSection = buildTotalTokensSection(true);
+    if (totalTokensSection) sections.push(totalTokensSection);
   }
 
   private assembleSystemMessages(sections: ContextSection[]): ModelInputMessage[] {

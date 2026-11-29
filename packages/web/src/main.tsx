@@ -560,6 +560,9 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
     // 个性化指令编辑的是桌面 Host 的 ~/.zcode/AGENTS.md；未连接 bridge 前没有本机 Host，明确报错。
     getUserInstructions: unsupported("settingService.getUserInstructions"),
     saveUserInstructions: unsupported("settingService.saveUserInstructions"),
+    // 系统提示词模板同属本机 ~/.zcode 文件，未连接 bridge 前同样没有可写的 Host。
+    getSystemPromptTemplates: unsupported("settingService.getSystemPromptTemplates"),
+    saveSystemPromptTemplates: unsupported("settingService.saveSystemPromptTemplates"),
   };
 
   const emptyGitSummary = (workspacePath: string) => ({

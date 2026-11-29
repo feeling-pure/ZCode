@@ -410,6 +410,32 @@ export const TID_SETTINGS_PERSONALIZATION_SAVE = "settings-personalization-save"
 export const TID_SETTINGS_PERSONALIZATION_CANCEL = "settings-personalization-cancel";
 /** 个性化内容超限提示 */
 export const TID_SETTINGS_PERSONALIZATION_SIZE_HINT = "settings-personalization-size-hint";
+/** 系统提示词模板列表容器 */
+export const TID_SETTINGS_SYSTEM_PROMPT_LIST = "settings-system-prompt-list";
+/** 系统提示词模板行（动态后缀为模板 id） */
+export const TID_SETTINGS_SYSTEM_PROMPT_ROW = "settings-system-prompt-row";
+/** 系统提示词模板启用开关（动态后缀为模板 id） */
+export const TID_SETTINGS_SYSTEM_PROMPT_TOGGLE = "settings-system-prompt-toggle";
+/** 系统提示词模板「更多」菜单（动态后缀为模板 id） */
+export const TID_SETTINGS_SYSTEM_PROMPT_MENU = "settings-system-prompt-menu";
+/** 系统提示词模板新建按钮 */
+export const TID_SETTINGS_SYSTEM_PROMPT_NEW = "settings-system-prompt-new";
+/** 系统提示词模板表单名称输入框 */
+export const TID_SETTINGS_SYSTEM_PROMPT_NAME = "settings-system-prompt-name";
+/** 系统提示词模板表单说明输入框 */
+export const TID_SETTINGS_SYSTEM_PROMPT_DESCRIPTION = "settings-system-prompt-description";
+/** 系统提示词模板表单正文编辑器 */
+export const TID_SETTINGS_SYSTEM_PROMPT_BODY = "settings-system-prompt-body";
+/** 默认提示词段落开关（动态后缀为段落 key） */
+export const TID_SETTINGS_SYSTEM_PROMPT_SECTION_TOGGLE = "settings-system-prompt-section-toggle";
+/** 默认提示词段落文本编辑器（动态后缀为段落 key） */
+export const TID_SETTINGS_SYSTEM_PROMPT_SECTION_TEXT = "settings-system-prompt-section-text";
+/** 默认提示词段落「还原默认」按钮（动态后缀为段落 key） */
+export const TID_SETTINGS_SYSTEM_PROMPT_SECTION_RESET = "settings-system-prompt-section-reset";
+/** 系统提示词模板保存按钮 */
+export const TID_SETTINGS_SYSTEM_PROMPT_SAVE = "settings-system-prompt-save";
+/** 系统提示词模板取消按钮 */
+export const TID_SETTINGS_SYSTEM_PROMPT_CANCEL = "settings-system-prompt-cancel";
 /** 常规设置中的增强 Find/Grep 开关 */
 export const TID_SETTINGS_TOOL_SEARCH_SELECT = "settings-tool-search-select";
 export const TID_SETTINGS_TOOL_SEARCH_OPTION = "settings-tool-search-option";

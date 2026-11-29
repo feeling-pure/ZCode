@@ -29,7 +29,10 @@ import { createNodeWebFetchHttpClientAdapter } from "@zcode/adapters/http";
 import { createJimpImageProcessorAdapter } from "@zcode/adapters/image";
 import { createPopplerPdfDocumentAdapter } from "@zcode/adapters/pdf";
 import { createNodeSessionMailboxAdapter } from "@zcode/adapters/mailbox";
-import { createNodeContextSourceAdapter } from "@zcode/adapters/context";
+import {
+  createNodeContextSourceAdapter,
+  resolveActiveSystemPromptTemplate,
+} from "@zcode/adapters/context";
 import { createMcpAdapter } from "@zcode/adapters/mcp";
 import {
   AgentRuntime,
@@ -456,6 +459,17 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       )
     ) {
       runtimeConfig.genUiOutputRoot = undefined;
+    }
+    // 设置页「系统提示词」：用户模板是全局默认，只在调用方没有显式指定 systemPrompt 时生效，
+    // 因此 workflow 脚本/内嵌调用方的显式提示词仍优先。模板变更只影响新会话（prompt snapshot
+    // 会冻结已开会话的 system，见 docs/design/v2/loop/prompt-snapshot.md）。
+    // 正文可以为空（只保留内置段落），此时仍要下发段落配置，由 builder 走自定义路径。
+    if (!runtimeConfig.systemPrompt?.trim() && !runtimeConfig.systemPromptSections) {
+      const activeTemplate = await resolveActiveSystemPromptTemplate(options.env ?? process.env);
+      if (activeTemplate) {
+        runtimeConfig.systemPrompt = activeTemplate.body;
+        runtimeConfig.systemPromptSections = activeTemplate.sections;
+      }
     }
     if (projectDirectory) runtimeConfig.projectDirectory = projectDirectory;
     // 协议入口给出会话所属 workspace 的 key（受管 worktree 会话 = 项目）；MCP 工具调用与官方 MCP

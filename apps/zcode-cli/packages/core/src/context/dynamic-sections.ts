@@ -1,23 +1,24 @@
+import {
+  ACT_DONT_REDERIVE_PROMPT,
+  ACTION_CAUTION_PROMPT,
+  COMMUNICATION_PROMPT,
+  CONTEXT_MANAGEMENT_PROMPT,
+  DEFAULT_CONTEXT_MANAGEMENT_SECTION,
+  PRONOUNS_PROMPT,
+} from "@zcode/shared";
 import { TOTAL_TOKENS_SYSTEM_LINE } from "./total-tokens.js";
 import type { ContextSection } from "./types.js";
 import { estimateTokens } from "./utils.js";
 
-const COMMUNICATION_PROMPT =
-  "Write code that reads like the surrounding code: match its comment density, naming, and idiom.";
-
-const PRONOUNS_PROMPT =
-  "When you use a pronoun for someone — the user or anyone else you mention — and their pronouns haven't been stated, use they/them. A name doesn't tell you someone's pronouns; a wrong guess misgenders a real person in a way the neutral default never does, so never infer pronouns from a name. This applies to all user-visible text, including visible thinking.";
-
-const ACTION_CAUTION_PROMPT =
-  "For actions that are hard to reverse or outward-facing, confirm first unless durably authorized or explicitly told to proceed without asking; approval in one context doesn't extend to the next. Sending content to an external service publishes it; it may be cached or indexed even if later deleted. Before deleting or overwriting, look at the target. Report outcomes faithfully: if tests fail, say so with the output; if a step was skipped, say that; when something is done and verified, state it plainly without hedging.";
-
-const CONTEXT_MANAGEMENT_PROMPT = [
-  "# Context management",
-  "When the conversation grows long, some or all of the current context is summarized; the summary, along with any remaining unsummarized context, is provided in the next context window so work can continue \u2014 you don't need to wrap up early or hand off mid-task.",
-].join("\n");
-
-const ACT_DONT_REDERIVE_PROMPT =
-  "When you have enough information to act, act. Do not re-derive facts already established in the conversation, re-litigate a decision the user has already made, or narrate options you will not pursue. If you are weighing a choice, give a recommendation, not an exhaustive survey";
+/**
+ * Dynamic Behavior 三段默认文案。自定义模板逐段开关时由 builder 传入实际启用的段落，
+ * 这里保留默认顺序；文案常量在 @zcode/shared，设置页「还原默认」读同一份。
+ */
+export const DEFAULT_DYNAMIC_BEHAVIOR_PARAGRAPHS: readonly string[] = [
+  COMMUNICATION_PROMPT,
+  PRONOUNS_PROMPT,
+  ACTION_CAUTION_PROMPT,
+];
 
 // 默认 prompt 的收尾与记忆保存两段，不按模型区分；没有 Memory 目录时也发，段内自己说明保存规则的适用条件。
 const FINISHING_WORK_PROMPT =
@@ -67,7 +68,7 @@ export function buildSessionGuidanceSection(
 
   if (tools.has("Skill") && hasSkills) {
     lines.push(
-      " - When the user types `/<skill-name>`, invoke it via Skill. Only use skills listed in the user-invocable skills section \u2014 don't guess.",
+      " - When the user types `/<skill-name>`, invoke it via Skill. Only use skills listed in the user-invocable skills section — don't guess.",
     );
   }
 
@@ -83,20 +84,20 @@ export function buildSessionGuidanceSection(
   return createDynamicSection("Session-specific guidance", "session_guidance", lines.join("\n"));
 }
 
-export function buildDynamicBehaviorSection(): ContextSection {
-  return createDynamicSection(
-    "Dynamic Behavior",
-    "dynamic_behavior",
-    [COMMUNICATION_PROMPT, PRONOUNS_PROMPT, ACTION_CAUTION_PROMPT].join("\n\n"),
-  );
+/** 段落数组为空时不产出 section（自定义模板全部关闭 dynamic_behavior 的情况）。 */
+export function buildDynamicBehaviorSection(
+  paragraphs: readonly string[] = DEFAULT_DYNAMIC_BEHAVIOR_PARAGRAPHS,
+): ContextSection | null {
+  const content = paragraphs.filter((paragraph) => paragraph.trim().length > 0).join("\n\n");
+  if (!content) return null;
+  return createDynamicSection("Dynamic Behavior", "dynamic_behavior", content);
 }
 
-export function buildContextManagementSection(): ContextSection {
-  return createDynamicSection(
-    "Context Management",
-    "context_management",
-    [CONTEXT_MANAGEMENT_PROMPT, ACT_DONT_REDERIVE_PROMPT].join("\n\n"),
-  );
+export function buildContextManagementSection(
+  content = DEFAULT_CONTEXT_MANAGEMENT_SECTION,
+): ContextSection | null {
+  if (!content.trim()) return null;
+  return createDynamicSection("Context Management", "context_management", content);
 }
 
 export function buildFinishingWorkSection(): ContextSection {
@@ -112,6 +113,10 @@ export function buildTotalTokensSection(enabled: boolean): ContextSection | null
   if (!enabled) return null;
   return createDynamicSection("Total Tokens", "total_tokens", TOTAL_TOKENS_SYSTEM_LINE);
 }
+
+/** 设置页展示「还原默认」时用的默认段落文本；与 build 时拼装的内容同源。 */
+export const DEFAULT_CONTEXT_MANAGEMENT_TEXT = DEFAULT_CONTEXT_MANAGEMENT_SECTION;
+export { ACT_DONT_REDERIVE_PROMPT, CONTEXT_MANAGEMENT_PROMPT };
 
 function createDynamicSection(
   name: string,

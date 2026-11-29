@@ -84,6 +84,13 @@ export function getAgentUserInstructionsFilePath(env: NodeJS.ProcessEnv = proces
   return join(resolveAgentUserInstructionsHomeDir(env), ".zcode", "AGENTS.md");
 }
 
+/** `{home}/.zcode/system-prompts.json`：系统提示词模板的唯一事实源文件。
+ * home 解析与 CLI 侧（apps/zcode-cli/packages/adapters/src/context/system-prompt.ts）一致，
+ * 两侧改动必须同步，否则 UI 写的文件和 Agent 读的文件会分叉。 */
+export function getSystemPromptTemplatesFilePath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(resolveAgentUserInstructionsHomeDir(env), ".zcode", "system-prompts.json");
+}
+
 function readEnvValue(env: Record<string, string | undefined>, key: string): string | undefined {
   const direct = env[key]?.trim();
   if (direct) {

@@ -198,8 +198,48 @@ assembled by the same helper as Main; they do not appear in this initial body.
 Internal sections remain separate for inspection. This leaves room for the existing
 conversation-tail cache marker within the provider's four-breakpoint limit.
 
-## Request-level context and prompt attachments
+## User-configurable templates (setting page "System prompt")
 
+The desktop setting page manages system prompt templates in
+`~/.zcode/system-prompts.json` (spec: `docs/ui/settings-system-prompt.md`).
+The CLI reads the same file when creating a session
+(`apps/zcode-cli/packages/adapters/src/context/system-prompt.ts`), and only when
+the caller did not pass an explicit `runtimeConfig.systemPrompt`.
+
+- An active template takes the existing `customSystemPrompt` path: the template
+  body replaces the static default body. Environment, model, skills, user
+  instructions, and the date are still sent.
+- After that body, the builder appends the built-in dynamic sections the
+  template enables (`sections` in the document), in the default order and
+  skipping disabled ones: `desktop_context`, `dynamic_behavior` (code style,
+  pronouns, and action caution are three independent switches), Session
+  Guidance, Memory, and Context management. `total_tokens` is a mechanism line
+  and is always sent; the Git snapshot stays omitted on this path exactly as
+  before.
+- `sections.productIdentity.enabled: false` omits `system[0]` (the
+  `You are ZCode, an interactive agent` CLI prefix). A non-null
+  `productIdentity.text` replaces that sentence.
+- For every editable section, `text: null` means "use the default copy" from
+  the `@zcode/shared` constants that the default path also renders; the UI's
+  "reset" action just sets it back to `null`. Sections that carry runtime
+  interpolation (skill list, memory root, Gen UI directory) are toggle-only.
+- A template with an empty body still takes effect: only the enabled sections
+  are rendered.
+- `activeTemplateId: null`, a missing file, or an invalid document all mean
+  "use the built-in prompt" — the Agent never fails to start because of this
+  file.
+- Older documents carry only `suppressProductIdentity`. Reading one maps it to
+  `productIdentity.enabled = !suppressProductIdentity` with every other section
+  disabled, which reproduces the previous behaviour byte for byte.
+- The built-in template's body is `BUILT_IN_SYSTEM_PROMPT_BODY` in
+  `packages/shared/src/systemPromptTemplates.ts`, which `identity.ts` now
+  consumes verbatim. Changing identity copy means changing that shared
+  constant.
+- Subagents, compact summaries, title generation, and workflow actors do not
+  read this file; the legacy workflow child explicitly strips both
+  `systemPrompt` and `systemPromptSections` from inherited config.
+
+## Request-level context and prompt attachments
 The `context_prefix` remains a user-side `<system-reminder>` for instruction
 files and the Memory index only. It is a dynamic announcement, sent once per
 session before the prompt (see `meta-user-context.md`). It has no generic

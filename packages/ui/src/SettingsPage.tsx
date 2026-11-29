@@ -97,6 +97,7 @@ import { HooksSection } from "@/settings/HooksSection.js";
 import { WorkspaceFileSearchSection } from "@/settings/WorkspaceFileSearchSection.js";
 import { MemorySettingsPage } from "@/settings/MemorySettingsSection.js";
 import { PersonalizationSection } from "@/settings/PersonalizationSection.js";
+import { SystemPromptSection } from "@/settings/SystemPromptSection.js";
 import { BrowserSettingsSection } from "@/settings/BrowserSettingsSection.js";
 import { ComputerUseSection } from "@/settings/ComputerUseSection.js";
 import { ShortcutSettingsSection } from "@/settings/ShortcutSettingsSection.js";
@@ -2123,6 +2124,13 @@ export function SettingsPage({
                             // Source（remoteWorkspaceServiceCollection 注册的是远端 settingService），
                             // 编辑会写错机器；Web 端只显示本地桌面端指引。
                             <PersonalizationSection
+                              settingService={localHostServices.settingService}
+                              isDesktop={Boolean(isDesktop)}
+                            />
+                          ) : activeSection === "systemPrompt" ? (
+                            // 系统提示词模板同样是本机 ~/.zcode 文件（CLI 创建会话时读取），
+                            // 仅桌面本地入口可编辑；Web 端只显示本地桌面端指引。
+                            <SystemPromptSection
                               settingService={localHostServices.settingService}
                               isDesktop={Boolean(isDesktop)}
                             />

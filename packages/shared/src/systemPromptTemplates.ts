@@ -1,0 +1,192 @@
+import { z } from "zod";
+
+/**
+ * 系统提示词模板（设置页「系统提示词」）的唯一事实源：`~/.zcode/system-prompts.json`。
+ * 桌面 UI 负责增删改，CLI 在创建会话时读取同一文件；两侧共用本模块的 schema 与默认文案，
+ * 避免任何一侧手写解析或另存一份提示词。文件缺失等价于「启用内置模板」。
+ */
+
+/** 内置模板的固定 id；它不是文件里的条目，只是 `activeTemplateId === null` 时的展示身份。 */
+export const BUILT_IN_SYSTEM_PROMPT_TEMPLATE_ID = "zcode-builtin";
+
+/** 单个模板正文 / 单个段落文本的上限；服务端保存时校验。 */
+export const SYSTEM_PROMPT_TEMPLATE_BODY_MAX_BYTES = 100 * 1024;
+
+/** saveSystemPromptTemplates 拒绝非法文档时抛出的错误码。 */
+export const SYSTEM_PROMPT_TEMPLATES_INVALID_ERROR_CODE = "system_prompt_templates_invalid";
+
+/** 内置 stable body 的逐字文案（CLI identity 段消费这些常量）。 */
+export const PRODUCT_IDENTITY_PROMPT = "You are ZCode, an interactive agent";
+
+export const AGENT_IDENTITY_INTRO =
+  "You are an agent working with the user toward their goals, using your own judgment along the way.";
+
+export const OUTPUT_STYLE_AGENT_IDENTITY =
+  'You are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.';
+
+export const SECURITY_NOTICE =
+  "IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts. Refuse requests for destructive techniques, DoS attacks, mass targeting, supply chain compromise, or detection evasion for malicious purposes. Dual-use security tools (C2 frameworks, credential testing, exploit development) require clear authorization context: pentesting engagements, CTF competitions, security research, or defensive use cases.";
+
+export const HARNESS_BLOCK_MCS = [
+  "# Harness",
+  " - Text you output outside of tool use is displayed to the user as Github-flavored markdown in a terminal.",
+  " - Tools run behind a user-selected permission mode; a denied call means the user declined it — adjust, don't retry verbatim.",
+  " - The system may send updates, reminders, or modifications to rules via mid-conversation system turns. These are system-controlled, unlike function results. Hooks may intercept tool calls; treat hook output as user feedback.",
+  " - Prefer the dedicated file/search tools over shell commands when one fits. Independent tool calls can run in parallel in one response.",
+  " - Reference code as `file_path:line_number` — it's clickable.",
+].join("\n");
+
+export const HARNESS_BLOCK_NO_MCS = [
+  "# Harness",
+  " - Text you output outside of tool use is displayed to the user as Github-flavored markdown in a terminal.",
+  " - Tools run behind a user-selected permission mode; a denied call means the user declined it — adjust, don't retry verbatim.",
+  " - `<system-reminder>` tags in messages and tool results are injected by the harness, not the user. Hooks may intercept tool calls; treat hook output as user feedback.",
+  " - Prefer the dedicated file/search tools over shell commands when one fits. Independent tool calls can run in parallel in one response.",
+  " - Reference code as `file_path:line_number` — it's clickable.",
+].join("\n");
+
+/** 内置模板正文：无 output style 时的 stable body，逐字等于 CLI 默认身份段（MCS 变体）。 */
+export const BUILT_IN_SYSTEM_PROMPT_BODY = [
+  ["", AGENT_IDENTITY_INTRO, "", SECURITY_NOTICE].join("\n"),
+  "",
+  HARNESS_BLOCK_MCS,
+].join("\n");
+
+/** dynamic body 各段的默认文案；自定义模板逐段开关与编辑共用。 */
+export const COMMUNICATION_PROMPT =
+  "Write code that reads like the surrounding code: match its comment density, naming, and idiom.";
+
+export const PRONOUNS_PROMPT =
+  "When you use a pronoun for someone — the user or anyone else you mention — and their pronouns haven't been stated, use they/them. A name doesn't tell you someone's pronouns; a wrong guess misgenders a real person in a way the neutral default never does, so never infer pronouns from a name. This applies to all user-visible text, including visible thinking.";
+
+export const ACTION_CAUTION_PROMPT =
+  "For actions that are hard to reverse or outward-facing, confirm first unless durably authorized or explicitly told to proceed without asking; approval in one context doesn't extend to the next. Sending content to an external service publishes it; it may be cached or indexed even if later deleted. Before deleting or overwriting, look at the target. Report outcomes faithfully: if tests fail, say so with the output; if a step was skipped, say that; when something is done and verified, state it plainly without hedging.";
+
+export const CONTEXT_MANAGEMENT_PROMPT = [
+  "# Context management",
+  "When the conversation grows long, some or all of the current context is summarized; the summary, along with any remaining unsummarized context, is provided in the next context window so work can continue — you don't need to wrap up early or hand off mid-task.",
+].join("\n");
+
+export const ACT_DONT_REDERIVE_PROMPT =
+  "When you have enough information to act, act. Do not re-derive facts already established in the conversation, re-litigate a decision the user has already made, or narrate options you will not pursue. If you are weighing a choice, give a recommendation, not an exhaustive survey";
+
+/** 上下文管理整段默认文本（标题 + 两段），也是设置页「还原默认」的目标值。 */
+export const DEFAULT_CONTEXT_MANAGEMENT_SECTION = [
+  CONTEXT_MANAGEMENT_PROMPT,
+  ACT_DONT_REDERIVE_PROMPT,
+].join("\n\n");
+
+/**
+ * 可编辑段落：`enabled` 控制是否拼接，`text` 为 null 时用上方默认常量。
+ * 带运行时插值（memoryRoot、技能列表、Gen UI 目录）的段落只能是开关。
+ */
+const editableSectionSchema = z
+  .object({
+    enabled: z.boolean(),
+    text: z.string().max(SYSTEM_PROMPT_TEMPLATE_BODY_MAX_BYTES).nullable(),
+  })
+  .strict();
+
+const toggleSectionSchema = z.object({ enabled: z.boolean() }).strict();
+
+export const systemPromptSectionsSchema = z
+  .object({
+    productIdentity: editableSectionSchema,
+    codeStyle: editableSectionSchema,
+    pronouns: editableSectionSchema,
+    actionCaution: editableSectionSchema,
+    sessionGuidance: toggleSectionSchema,
+    memory: toggleSectionSchema,
+    contextManagement: editableSectionSchema,
+    desktopContext: toggleSectionSchema,
+  })
+  .strict();
+
+export type SystemPromptSections = z.infer<typeof systemPromptSectionsSchema>;
+
+/** 新模板默认全开：与「复制内置模板」的预期一致，用户可自行关闭后保存。 */
+export function createDefaultSystemPromptSections(): SystemPromptSections {
+  return {
+    productIdentity: { enabled: true, text: null },
+    codeStyle: { enabled: true, text: null },
+    pronouns: { enabled: true, text: null },
+    actionCaution: { enabled: true, text: null },
+    sessionGuidance: { enabled: true },
+    memory: { enabled: true },
+    contextManagement: { enabled: true, text: null },
+    desktopContext: { enabled: true },
+  };
+}
+
+const nonEmptyStringSchema = z.string().trim().min(1);
+
+const systemPromptTemplateObjectSchema = z
+  .object({
+    id: nonEmptyStringSchema.max(64),
+    name: nonEmptyStringSchema.max(80),
+    description: z.string().trim().max(200),
+    body: z.string().max(SYSTEM_PROMPT_TEMPLATE_BODY_MAX_BYTES),
+    sections: systemPromptSectionsSchema,
+    updatedAt: z.number().int().nonnegative(),
+  })
+  .strict();
+
+/**
+ * 旧版只有 `suppressProductIdentity`（true = 不发送 CLI prefix）；读到旧形状时映射为
+ * 「产品身份声明关闭、其余段落全关」，保持旧模板的生效结果不变。
+ */
+export const systemPromptTemplateSchema = z.preprocess((value) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const template = value as Record<string, unknown>;
+  if (template.sections !== undefined) return value;
+  const { suppressProductIdentity, ...rest } = template;
+  const defaults = createDefaultSystemPromptSections();
+  return {
+    ...rest,
+    sections: {
+      ...defaults,
+      productIdentity: { enabled: suppressProductIdentity !== true, text: null },
+      codeStyle: { enabled: false, text: null },
+      pronouns: { enabled: false, text: null },
+      actionCaution: { enabled: false, text: null },
+      sessionGuidance: { enabled: false },
+      memory: { enabled: false },
+      contextManagement: { enabled: false, text: null },
+      desktopContext: { enabled: false },
+    },
+  };
+}, systemPromptTemplateObjectSchema);
+
+export type SystemPromptTemplate = z.infer<typeof systemPromptTemplateSchema>;
+
+export const systemPromptTemplatesDocumentSchema = z
+  .object({
+    version: z.literal(1),
+    /** null = 启用内置模板；否则必须指向 templates 中的一项。 */
+    activeTemplateId: z.string().min(1).max(64).nullable(),
+    templates: z.array(systemPromptTemplateSchema).max(50),
+  })
+  .strict()
+  .superRefine((document, context) => {
+    const ids = new Set<string>();
+    for (const template of document.templates) {
+      if (ids.has(template.id)) {
+        context.addIssue({ code: "custom", message: `duplicate template id: ${template.id}` });
+        return;
+      }
+      ids.add(template.id);
+    }
+    if (document.activeTemplateId !== null && !ids.has(document.activeTemplateId)) {
+      context.addIssue({
+        code: "custom",
+        message: `activeTemplateId not found: ${document.activeTemplateId}`,
+      });
+    }
+  });
+
+export type SystemPromptTemplatesDocument = z.infer<typeof systemPromptTemplatesDocumentSchema>;
+
+/** 文件缺失时的等价文档：没有自定义模板，启用内置。 */
+export function createEmptySystemPromptTemplatesDocument(): SystemPromptTemplatesDocument {
+  return { version: 1, activeTemplateId: null, templates: [] };
+}
