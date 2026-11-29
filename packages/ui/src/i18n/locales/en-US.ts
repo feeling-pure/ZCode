@@ -3971,6 +3971,77 @@ const enUS: Record<string, string> = {
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
     "Content exceeds the 100 KB limit the Agent reads; anything beyond it is ignored. Trim before saving.",
+  "settings.systemPrompt.title": "System prompt",
+  "settings.systemPrompt.description":
+    "Manage system prompt templates. The enabled template replaces the built-in ZCode system prompt and applies only to new conversations; remote devices need separate configuration.",
+  "settings.systemPrompt.localOnly":
+    "System prompts can only be edited on the local desktop. Open Settings → System prompt in the desktop app.",
+  "settings.systemPrompt.builtinName": "ZCode system prompt",
+  "settings.systemPrompt.builtinDescription":
+    "The built-in ZCode system prompt. Read-only; duplicate it to customize.",
+  "settings.systemPrompt.active": "Active",
+  "settings.systemPrompt.inactive": "Inactive",
+  "settings.systemPrompt.updatedAt": "Updated {time}",
+  "settings.systemPrompt.new": "New template",
+  "settings.systemPrompt.more": "More actions",
+  "settings.systemPrompt.edit": "Edit",
+  "settings.systemPrompt.duplicate": "Duplicate",
+  "settings.systemPrompt.delete": "Delete",
+  "settings.systemPrompt.deleteTitle": "Delete prompt template",
+  "settings.systemPrompt.deleteDescription": 'Delete "{name}"? This cannot be undone.',
+  "settings.systemPrompt.deleteActiveBlocked":
+    "The active template cannot be deleted. Deactivate it first.",
+  "settings.systemPrompt.loadFailed": "Failed to load prompt templates. Check the logs",
+  "settings.systemPrompt.empty":
+    "No custom templates yet. Create one or duplicate the built-in template to start.",
+  "settings.systemPrompt.formNewTitle": "New prompt template",
+  "settings.systemPrompt.formEditTitle": "Edit prompt template",
+  "settings.systemPrompt.formDescription":
+    "The body replaces the built-in ZCode system prompt and takes effect for new conversations.",
+  "settings.systemPrompt.nameLabel": "Name",
+  "settings.systemPrompt.namePlaceholder": "e.g. Concise replies",
+  "settings.systemPrompt.descriptionLabel": "Description",
+  "settings.systemPrompt.descriptionPlaceholder": "What this template is for",
+  "settings.systemPrompt.bodyLabel": "Body",
+  "settings.systemPrompt.bodyPlaceholder": "Enter the system prompt body...",
+  "settings.systemPrompt.sectionsTitle": "Default prompt sections",
+  "settings.systemPrompt.sectionsDescription":
+    "Built-in sections appended after your body. Sections with default copy are editable; sections that carry runtime data can only be toggled.",
+  "settings.systemPrompt.sectionReset": "Reset to default",
+  "settings.systemPrompt.section.productIdentity.label": "Product identity",
+  "settings.systemPrompt.section.productIdentity.description":
+    'The "You are ZCode, an interactive agent" prefix, sent by default.',
+  "settings.systemPrompt.section.codeStyle.label": "Code style",
+  "settings.systemPrompt.section.codeStyle.description":
+    "Ask for code that matches surrounding density, naming, and idiom.",
+  "settings.systemPrompt.section.pronouns.label": "Pronoun rule",
+  "settings.systemPrompt.section.pronouns.description":
+    "Use they/them when pronouns are unstated; never infer from a name.",
+  "settings.systemPrompt.section.actionCaution.label": "Care with risky actions",
+  "settings.systemPrompt.section.actionCaution.description":
+    "Confirm irreversible actions, inspect before deleting, report outcomes faithfully. Turning this off leaves only the permission system.",
+  "settings.systemPrompt.section.sessionGuidance.label": "Skill invocation guidance",
+  "settings.systemPrompt.section.sessionGuidance.description":
+    "Slash-skill rules generated from the current tools and skills; not editable.",
+  "settings.systemPrompt.section.memory.label": "Memory",
+  "settings.systemPrompt.section.memory.description":
+    "Memory directory and write format; the text embeds the session path, so it is not editable.",
+  "settings.systemPrompt.section.contextManagement.label": "Context management",
+  "settings.systemPrompt.section.contextManagement.description":
+    "Long-context compaction note plus the act-don't-rederive constraint.",
+  "settings.systemPrompt.section.finishingWork.label": "Finishing work",
+  "settings.systemPrompt.section.finishingWork.description":
+    "Don't stop while requested work is still owed; handle ordinary blockers, still confirm risky actions.",
+  "settings.systemPrompt.section.memoryNotes.label": "Memory notes",
+  "settings.systemPrompt.section.memoryNotes.description":
+    "Save only durable facts that would change later behavior. Takes precedence over Memory.",
+  "settings.systemPrompt.section.desktopContext.label": "Desktop context",
+  "settings.systemPrompt.section.desktopContext.description":
+    "Gen UI and inline code comment conventions; the text embeds the session output directory. Desktop only.",
+  "settings.systemPrompt.saved": "Saved; effective for new conversations",
+  "settings.systemPrompt.saveFailed": "Failed to save. Check the logs",
+  "settings.systemPrompt.enabled": "Enabled; effective for new conversations",
+  "settings.systemPrompt.disabled": "Disabled; effective for new conversations",
   "settings.memory.workspaceMemory": "Workspace Memory",
   "settings.memoryDescription":
     "Save and reuse long-term context in workspaces. Applies to new sessions and may increase model requests and token costs.",

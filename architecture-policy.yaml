@@ -2154,6 +2154,14 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/shared/src/userInstructions.ts]
     reason: 用户自定义指令字节上限共享常量（与 CLI 读取截断对齐，spec：docs/ui/settings-personalization.md），服务层校验与 UI 计数共用同一数值；仅两个常量导出，接管整个 shared 目录不在本次范围内。
+  - id: settings-system-prompt-templates-new-files
+    rule: unmanaged-new-file
+    paths:
+      - packages/shared/src/systemPromptTemplates.ts
+      - packages/ui/src/settings/SystemPromptSection.tsx
+      - packages/ui/src/settings/SystemPromptSectionsEditor.tsx
+      - apps/zcode-cli/packages/adapters/src/context/system-prompt.ts
+    reason: 系统提示词模板（spec：docs/ui/settings-system-prompt.md）沿用个性化先例：shared 只放模板文档 schema 与内置身份文案常量，UI 分区只编排 ISettingService 的整份读写，CLI adapter 只读同一事实源文件；接管 shared、ui、zcode-cli 目录不在本次范围内。
   - id: remote-workspace-admission-deadline-existing-edit
     rule: unmanaged-new-file
     paths: [packages/desktop/src/host/remoteWorkspacePreparation.ts]

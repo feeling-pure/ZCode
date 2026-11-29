@@ -1,4 +1,4 @@
-import type { AppSettings } from "@zcode/shared";
+import type { AppSettings, SystemPromptTemplatesDocument } from "@zcode/shared";
 import { ServiceChannels } from "@zcode/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
@@ -29,6 +29,18 @@ export interface ISettingService {
   getUserInstructions(): Promise<{ content: string; filePath: string }>;
   /** 原子写入用户自定义指令（个性化）文件，按需创建 `~/.zcode` 目录。 */
   saveUserInstructions(content: string): Promise<{ filePath: string }>;
+  /**
+   * 读取系统提示词模板文件 `~/.zcode/system-prompts.json`。
+   * 文件缺失或内容非法时返回空文档（等价于启用内置模板），filePath 用于排查。
+   */
+  getSystemPromptTemplates(): Promise<{
+    document: SystemPromptTemplatesDocument;
+    filePath: string;
+  }>;
+  /** 原子写入整份系统提示词模板文档；非法文档按 `SYSTEM_PROMPT_TEMPLATES_INVALID_ERROR_CODE` 拒绝。 */
+  saveSystemPromptTemplates(
+    document: SystemPromptTemplatesDocument,
+  ): Promise<{ filePath: string }>;
 }
 
 export const ISettingService = createServiceDescriptor<ISettingService>(ServiceChannels.Setting);

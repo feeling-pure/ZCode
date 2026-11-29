@@ -1,6 +1,10 @@
 import type { ToolSearchExecutionContext, ToolSearchMode } from "@zcode/contracts";
 import type { SessionControlBinding } from "../tool/session-control/contract.js";
-import type { ExecutionState, RequestVerificationReason } from "@zcode/shared";
+import type {
+  ExecutionState,
+  RequestVerificationReason,
+  SystemPromptSections,
+} from "@zcode/shared";
 import type { GetAgentDefinitions, LoadAgentDefinitions } from "../subagent/definitions.js";
 import type { RuntimeInputPresentation, TurnExecutionModelFallbackReason } from "@zcode/contracts";
 /* eslint-disable max-lines -- Runtime 类型集中承载 core/runtime 对外结构，拆分需要单独迁移。 */
@@ -255,6 +259,11 @@ export interface AgentRuntimeConfig {
 
   // Context Builder config
   systemPrompt?: string;
+  /**
+   * 自定义正文下方逐段拼接的内置段落配置（`~/.zcode/system-prompts.json` 模板的段落开关）。
+   * 缺席时保持旧语义：只发自定义正文，跳过全部 dynamic 段。
+   */
+  systemPromptSections?: SystemPromptSections;
   /**
    * 动态工作流子代理的身份输入：在场即让
    * context builder 走「基座 + 工作流子代理契约 + persona 叠加」路径，而不是把 persona 当

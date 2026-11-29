@@ -66,6 +66,11 @@ it("BOT-E2E-RW-02 legacy 与 stable Bot 通过同一 Source 身份完成任务�
     updateDataBaseDir: async () => {},
     getUserInstructions: async () => ({ content: "", filePath: "" }),
     saveUserInstructions: async () => ({ filePath: "" }),
+    getSystemPromptTemplates: async () => ({
+      document: { version: 1, activeTemplateId: null, templates: [] },
+      filePath: "",
+    }),
+    saveSystemPromptTemplates: async () => ({ filePath: "" }),
   };
   const credentials = {
     load: async () => null,

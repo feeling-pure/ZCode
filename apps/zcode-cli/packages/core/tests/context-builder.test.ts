@@ -1,6 +1,7 @@
 import { formatMemoryIndexContent } from "../src/memory/index-content.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createDefaultSystemPromptSections } from "@zcode/shared";
 import { describe, expect, it } from "vitest";
 import { createContextBuilder } from "../src/context/index.js";
 import { createTestRuntimeModel } from "./test-runtime-model.js";
@@ -1709,6 +1710,112 @@ describe("context builder — workflow actor identity", () => {
         workflowActor: { persona: "You review." },
       }).build(),
     ).toThrow(/mutually exclusive/);
+  });
+
+  it("omits the CLI prefix when the user template disables product identity", () => {
+    const result = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo,
+      customSystemPrompt: "You are a private assistant.",
+      systemPromptSections: {
+        ...createDefaultSystemPromptSections(),
+        productIdentity: { enabled: false, text: null },
+      },
+    }).build();
+    // 没有 CLI prefix 时 system[0] 直接是自定义正文（前导 \n 是本块左边界）。
+    expect(result.sections.some((section) => section.source === "cli_prefix")).toBe(false);
+    expect(result.systemMessages[0]?.content).toBe("\nYou are a private assistant.");
+
+    const withPrefix = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo,
+      customSystemPrompt: "You are a private assistant.",
+    }).build();
+    expect(withPrefix.systemMessages[0]?.content).toBe("You are ZCode, an interactive agent");
+  });
+
+  it("uses the edited product identity text", () => {
+    const result = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo,
+      customSystemPrompt: "You are a private assistant.",
+      systemPromptSections: {
+        ...createDefaultSystemPromptSections(),
+        productIdentity: { enabled: true, text: "You are Aria." },
+      },
+    }).build();
+    expect(result.systemMessages[0]?.content).toBe("You are Aria.");
+  });
+
+  it("appends only the enabled default sections after the custom body", () => {
+    const result = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo,
+      customSystemPrompt: "You are a private assistant.",
+      memoryRoot: "/tmp/memory",
+      guidanceToolNames: ["Skill"],
+      systemPromptSections: {
+        ...createDefaultSystemPromptSections(),
+        codeStyle: { enabled: false, text: null },
+        pronouns: { enabled: false, text: null },
+        actionCaution: { enabled: false, text: null },
+        sessionGuidance: { enabled: false },
+        memory: { enabled: false },
+        desktopContext: { enabled: false },
+      },
+    }).build();
+    const sources = result.sections.map((section) => section.source);
+    expect(sources).not.toContain("dynamic_behavior");
+    expect(sources).not.toContain("session_guidance");
+    expect(sources).not.toContain("memory");
+    // 上下文管理默认开启，保留默认文案；预算行始终发送。
+    expect(sources).toContain("context_management");
+    expect(sources).toContain("total_tokens");
+    const contextManagement = result.sections.find(
+      (section) => section.source === "context_management",
+    );
+    expect(contextManagement?.content).toContain("# Context management");
+    // 收尾与记忆笔记默认关闭，不改变已有自定义模板的生效结果。
+    expect(sources).not.toContain("finishing_work");
+    expect(sources).not.toContain("memory_notes");
+  });
+
+  it("sends finishing work and memory notes only when the template enables them", () => {
+    const enabled = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo,
+      customSystemPrompt: "You are a private assistant.",
+      systemPromptSections: {
+        ...createDefaultSystemPromptSections(),
+        finishingWork: { enabled: true, text: null },
+        memoryNotes: { enabled: true, text: "Remember this." },
+      },
+    }).build();
+    const finishing = enabled.sections.find((section) => section.source === "finishing_work");
+    const notes = enabled.sections.find((section) => section.source === "memory_notes");
+    expect(finishing?.content.startsWith("# Finishing work\n")).toBe(true);
+    expect(notes?.content).toBe("Remember this.");
+    const finishingIndex = enabled.sections.findIndex((section) => section.source === "finishing_work");
+    const notesIndex = enabled.sections.findIndex((section) => section.source === "memory_notes");
+    const tokensIndex = enabled.sections.findIndex((section) => section.source === "total_tokens");
+    expect(finishingIndex).toBeLessThan(notesIndex);
+    expect(notesIndex).toBeLessThan(tokensIndex);
+  });
+
+  it("uses edited section text instead of the default copy", () => {
+    const result = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo,
+      customSystemPrompt: "You are a private assistant.",
+      systemPromptSections: {
+        ...createDefaultSystemPromptSections(),
+        contextManagement: { enabled: true, text: "Keep it short." },
+      },
+    }).build();
+    const contextManagement = result.sections.find(
+      (section) => section.source === "context_management",
+    );
+    expect(contextManagement?.content).toBe("Keep it short.");
   });
 
   it("keeps the general-purpose main identity before the security and harness sections", () => {

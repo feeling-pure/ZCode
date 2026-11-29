@@ -40,7 +40,11 @@ session are kept out of the system blocks: the ZCode Desktop part (presentation 
 switch, Gen UI availability) and the Gen UI visualization directory are part of the environment
 announcement (see `meta-user-context.md`). The other system content is frozen until compaction by
 design, also when a later launch would render it differently: the memory section (memory root and
-switch), the identity sentence that the output style selects, and a custom system prompt.
+switch), the identity sentence that the output style selects, and a custom system prompt. The
+setting-page system prompt template (`~/.zcode/system-prompts.json`, see
+`system-prompt-contract.md`) is read at session creation and lands in the same frozen slot, so
+enabling, disabling, or editing a template only affects new sessions; an open session picks it up
+after compaction or a session model change.
 
 ## Reading and writing
 

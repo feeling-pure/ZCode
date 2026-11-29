@@ -5,13 +5,17 @@ import type {
   AppSettings,
   ProviderFamilyDomain,
   ProviderFamilyConnectionSelectionSettings,
+  SystemPromptTemplatesDocument,
 } from "@zcode/shared";
 import {
   appSettingsPatchSchema,
   appSettingsSchema,
+  createEmptySystemPromptTemplatesDocument,
   formatLogPrefix,
   formatZodError,
   hasLegacyIncompatiblePersistedLocale,
+  SYSTEM_PROMPT_TEMPLATES_INVALID_ERROR_CODE,
+  systemPromptTemplatesDocumentSchema,
   toPersistedSettingsLocaleFields,
   USER_INSTRUCTIONS_MAX_BYTES,
   USER_INSTRUCTIONS_TOO_LARGE_ERROR_CODE,
@@ -23,6 +27,7 @@ import {
   copyDataDirectory,
   getAgentUserInstructionsFilePath,
   getDataBaseDir,
+  getSystemPromptTemplatesFilePath,
   validateDataBaseDirTarget,
 } from "../paths.js";
 import { isEffectiveDevelopmentNodeEnv } from "../runtime-tools/nodeEnv.js";
@@ -265,6 +270,14 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
     userInstructionsWriteQueue = queued.catch(() => {});
     return queued;
   };
+  // 系统提示词模板整份读写的写路径与个性化同构：FIFO 排队 + 文件锁 + 0600 原子替换。
+  const systemPromptTemplatesFile = getSystemPromptTemplatesFilePath();
+  let systemPromptTemplatesWriteQueue: Promise<unknown> = Promise.resolve();
+  const enqueueSystemPromptTemplatesWrite = <T>(write: () => Promise<T>): Promise<T> => {
+    const queued = systemPromptTemplatesWriteQueue.then(write, write);
+    systemPromptTemplatesWriteQueue = queued.catch(() => {});
+    return queued;
+  };
   const getSettingsFile = () => settingsFile;
   const getSettingsDir = () => dirname(settingsFile);
   const readSettingsWithMeta = () => readSettingsWithMetaAt(settingsFile);
@@ -473,6 +486,79 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
         });
       });
       return { filePath: userInstructionsFile };
+    },
+
+    async getSystemPromptTemplates(): Promise<{
+      document: SystemPromptTemplatesDocument;
+      filePath: string;
+    }> {
+      // 与个性化读取同理：先排空已接纳的写入，保存后立即重开不会读到旧文档。
+      await systemPromptTemplatesWriteQueue;
+      try {
+        const raw = await readFile(systemPromptTemplatesFile, "utf8");
+        const parsed = systemPromptTemplatesDocumentSchema.safeParse(JSON.parse(raw));
+        if (!parsed.success) {
+          // 非法文档不能让设置页整页失败：按「无自定义模板」展示，用户可保存覆盖。
+          log(
+            "system prompt templates failed schema validation, using empty document. error:",
+            formatZodError(parsed.error),
+          );
+          return {
+            document: createEmptySystemPromptTemplatesDocument(),
+            filePath: systemPromptTemplatesFile,
+          };
+        }
+        return { document: parsed.data, filePath: systemPromptTemplatesFile };
+      } catch (error) {
+        if (
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          (error as { code?: string }).code === "ENOENT"
+        ) {
+          return {
+            document: createEmptySystemPromptTemplatesDocument(),
+            filePath: systemPromptTemplatesFile,
+          };
+        }
+        // JSON 解析失败同属「文件内容不可用」，按空文档处理，避免设置页读取失败。
+        if (error instanceof SyntaxError) {
+          log("system prompt templates are not valid JSON, using empty document");
+          return {
+            document: createEmptySystemPromptTemplatesDocument(),
+            filePath: systemPromptTemplatesFile,
+          };
+        }
+        throw error;
+      }
+    },
+
+    async saveSystemPromptTemplates(
+      document: SystemPromptTemplatesDocument,
+    ): Promise<{ filePath: string }> {
+      // 服务层是最终防线：其他 RPC 调用方可绕过 UI 写入非法文档，CLI 侧读取会静默降级。
+      const parsed = systemPromptTemplatesDocumentSchema.safeParse(document);
+      if (!parsed.success) {
+        const error = new Error(formatZodError(parsed.error));
+        (error as Error & { code: string }).code = SYSTEM_PROMPT_TEMPLATES_INVALID_ERROR_CODE;
+        throw error;
+      }
+      await enqueueSystemPromptTemplatesWrite(async () => {
+        // 同个性化：建目录必须发生在取锁之前，否则首次保存（目录尚不存在）永远失败。
+        maybeThrowInjectedFsFault({
+          operation: "mkdir",
+          path: dirname(systemPromptTemplatesFile),
+        });
+        await mkdir(dirname(systemPromptTemplatesFile), { recursive: true });
+        await withAtomicFileLock(systemPromptTemplatesFile, async () => {
+          maybeThrowInjectedFsFault({ operation: "writeFile", path: systemPromptTemplatesFile });
+          await atomicWritePrivateTextFile(
+            systemPromptTemplatesFile,
+            `${JSON.stringify(parsed.data, null, 2)}\n`,
+          );
+        });
+      });
+      return { filePath: systemPromptTemplatesFile };
     },
   };
 

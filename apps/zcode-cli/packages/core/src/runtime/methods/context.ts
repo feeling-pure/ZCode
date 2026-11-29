@@ -182,6 +182,7 @@ export function createContextBuilderFromSnapshot(
     agentProfiles: this.config.subagents?.profiles,
     embeddedSearchEnabled: resolveRuntimeEmbeddedSearchEnabled(this),
     customSystemPrompt: this.config.systemPrompt,
+    systemPromptSections: this.config.systemPromptSections,
     workflowActor: this.config.workflowActor,
     outputStyle: this.config.outputStyle,
     compact: this.config.compact,

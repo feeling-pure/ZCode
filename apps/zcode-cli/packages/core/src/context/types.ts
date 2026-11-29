@@ -11,6 +11,7 @@ import type {
   SkillLoadOutcome,
   UserInstructionsOptions,
 } from "@zcode/contracts";
+import type { SystemPromptSections } from "@zcode/shared";
 import type { AutoCompactPolicyConfig } from "../compact/index.js";
 import type { AgentProfile } from "../subagent/profile.js";
 
@@ -145,6 +146,11 @@ export interface ContextBuilderConfig {
   agentProfiles?: readonly AgentProfile[];
   embeddedSearchEnabled?: boolean;
   customSystemPrompt?: string;
+  /**
+   * 自定义提示词下方逐段拼接的内置段落配置（设置页「系统提示词」模板的段落开关）。
+   * 缺席 = 旧语义：只发自定义正文，跳过全部 dynamic 段。
+   */
+  systemPromptSections?: SystemPromptSections;
   /**
    * 动态工作流子代理（workflow child）的身份输入。在场即走 builder 的第三条路径：
    * 基座段（CLI prefix、安全行、Harness、memory）+ 工作流子代理契约 + persona 叠加，

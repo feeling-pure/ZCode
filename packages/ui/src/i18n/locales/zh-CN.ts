@@ -3707,6 +3707,74 @@ const zhCN: Record<string, string> = {
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
     "内容超出 Agent 读取上限 100 KB，超出部分不会生效；请精简后再保存。",
+  "settings.systemPrompt.title": "系统提示词",
+  "settings.systemPrompt.description":
+    "管理 Agent 的系统提示词模板。启用的模板会替换 ZCode 内置系统提示词，仅对之后新建的会话生效；远程设备需单独配置。",
+  "settings.systemPrompt.localOnly":
+    "系统提示词仅支持在本地桌面端设置，请前往本地桌面端的“系统提示词”设置。",
+  "settings.systemPrompt.builtinName": "ZCode 系统提示词",
+  "settings.systemPrompt.builtinDescription": "ZCode 内置系统提示词，只读；复制后可自定义。",
+  "settings.systemPrompt.active": "启用中",
+  "settings.systemPrompt.inactive": "未启用",
+  "settings.systemPrompt.updatedAt": "更新于 {time}",
+  "settings.systemPrompt.new": "新建模板",
+  "settings.systemPrompt.more": "更多操作",
+  "settings.systemPrompt.edit": "编辑",
+  "settings.systemPrompt.duplicate": "复制",
+  "settings.systemPrompt.delete": "删除",
+  "settings.systemPrompt.deleteTitle": "删除提示词模板",
+  "settings.systemPrompt.deleteDescription": "删除“{name}”？此操作无法撤销。",
+  "settings.systemPrompt.deleteActiveBlocked": "启用中的模板不能删除，请先停用。",
+  "settings.systemPrompt.loadFailed": "读取系统提示词模板失败，请查看日志",
+  "settings.systemPrompt.empty": "还没有自定义模板，新建一个或复制内置模板开始。",
+  "settings.systemPrompt.formNewTitle": "新建提示词模板",
+  "settings.systemPrompt.formEditTitle": "编辑提示词模板",
+  "settings.systemPrompt.formDescription":
+    "正文会替换 ZCode 内置系统提示词；保存后对新会话生效。",
+  "settings.systemPrompt.nameLabel": "名称",
+  "settings.systemPrompt.namePlaceholder": "例如：简洁回复",
+  "settings.systemPrompt.descriptionLabel": "说明",
+  "settings.systemPrompt.descriptionPlaceholder": "这个模板的用途",
+  "settings.systemPrompt.bodyLabel": "正文",
+  "settings.systemPrompt.bodyPlaceholder": "输入系统提示词正文…",
+  "settings.systemPrompt.sectionsTitle": "默认提示词段落",
+  "settings.systemPrompt.sectionsDescription":
+    "自定义正文之后按开关拼接的内置段落。文本为默认文案时可编辑；带运行时数据的段落只能开关。",
+  "settings.systemPrompt.sectionReset": "还原默认",
+  "settings.systemPrompt.section.productIdentity.label": "产品身份声明",
+  "settings.systemPrompt.section.productIdentity.description":
+    "“You are ZCode, an interactive agent”身份前缀，默认发送。",
+  "settings.systemPrompt.section.codeStyle.label": "代码风格",
+  "settings.systemPrompt.section.codeStyle.description":
+    "要求代码风格与周边代码一致（注释密度、命名、惯用法）。",
+  "settings.systemPrompt.section.pronouns.label": "代词规则",
+  "settings.systemPrompt.section.pronouns.description":
+    "未声明代词时使用 they/them，不从姓名推断。",
+  "settings.systemPrompt.section.actionCaution.label": "危险操作确认与如实汇报",
+  "settings.systemPrompt.section.actionCaution.description":
+    "不可逆或对外操作先确认、删除覆盖前先看目标、如实汇报结果。关闭后仅剩权限系统兜底。",
+  "settings.systemPrompt.section.sessionGuidance.label": "技能调用指导",
+  "settings.systemPrompt.section.sessionGuidance.description":
+    "斜杠技能调用规则，正文由当前工具与技能列表生成，不可编辑。",
+  "settings.systemPrompt.section.memory.label": "记忆",
+  "settings.systemPrompt.section.memory.description":
+    "持久化记忆目录与写入格式，正文含会话路径，不可编辑。",
+  "settings.systemPrompt.section.contextManagement.label": "上下文管理",
+  "settings.systemPrompt.section.contextManagement.description":
+    "长上下文压缩说明与“有足够信息就直接行动”的约束。",
+  "settings.systemPrompt.section.finishingWork.label": "收尾",
+  "settings.systemPrompt.section.finishingWork.description":
+    "未完成的工作不要停；普通障碍先自行处理，危险操作仍需确认。",
+  "settings.systemPrompt.section.memoryNotes.label": "记忆笔记",
+  "settings.systemPrompt.section.memoryNotes.description":
+    "只保存会改变以后行为、且跨会话仍成立的内容；覆盖记忆段。",
+  "settings.systemPrompt.section.desktopContext.label": "桌面上下文",
+  "settings.systemPrompt.section.desktopContext.description":
+    "Gen UI 与行内代码注释约定，正文含会话输出目录，不可编辑；仅桌面生效。",
+  "settings.systemPrompt.saved": "已保存，新会话生效",
+  "settings.systemPrompt.saveFailed": "保存失败，请查看日志",
+  "settings.systemPrompt.enabled": "已启用，新会话生效",
+  "settings.systemPrompt.disabled": "已停用，新会话生效",
   "settings.memory.workspaceMemory": "工作区记忆",
   "settings.memoryDescription":
     "在工作区中保存并复用长期上下文，新会话生效。开启后可能增加模型调用和 Token 成本。",
