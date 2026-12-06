@@ -5432,6 +5432,7 @@ const ruRU: Record<string, string> = {
   "settings.subagents.form.background.description":
     "Разрешить субагенту работать как фоновая задача по запросу модели.",
   "settings.subagents.form.injectAgentsMd.label": "Внедрять AGENTS.md",
+  "settings.form.find.placeholder": "Поиск",
   "settings.subagents.form.systemPrompt.label": "Системный промпт",
   "settings.subagents.form.systemPrompt.placeholder": "Опишите роль и правила этого субагента...",
   "settings.subagents.form.validation.nameLength": "Длина должна быть от {min} до {max}",

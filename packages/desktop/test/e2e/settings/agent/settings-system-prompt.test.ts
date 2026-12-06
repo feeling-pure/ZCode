@@ -2,6 +2,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   TID_CONFIRM_DIALOG_CONFIRM,
+  TID_FORM_FIND_INPUT,
   TID_SETTINGS_BACK_BUTTON,
   TID_SETTINGS_PAGE,
   TID_SETTINGS_SECTION_NAV,
@@ -274,5 +275,129 @@ describe("设置页系统提示词（模板管理）E2E", () => {
       },
       { timeout: 15000, timeoutMsg: "身份开关没有随模板落盘" },
     );
+  });
+
+  it("SP-05: 正文编辑框内 Ctrl+F 打开内联查找条，不触发对话查找", async () => {
+    await openSettingsSection("systemPrompt");
+    await clickTestIdByDom(TID_SETTINGS_SYSTEM_PROMPT_NEW, { timeout: 15000 });
+    const body = $(sel(TID_SETTINGS_SYSTEM_PROMPT_BODY));
+    await body.waitForDisplayed({ timeout: 15000 });
+    // 长 padding 让第 3 处 "alpha" 落在滚动视口下方，验证切到它时页面级滚动发生。
+    const filler = Array.from({ length: 40 }, (_, i) => `filler line ${i} for scroll`).join("\n");
+    await body.setValue(`alpha beta alpha\n${filler}\nfinal alpha end`);
+
+    // 聚焦正文编辑框后派发 Ctrl/Cmd+F，等同真实按键路径。
+    await browser.execute(() => {
+      const textarea = document.querySelector<HTMLTextAreaElement>('[data-testid="settings-system-prompt-body"]');
+      textarea?.focus();
+      const isApple = /Mac|iPhone|iPad|iPod/.test(`${navigator.platform} ${navigator.userAgent}`);
+      textarea?.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          bubbles: true,
+          cancelable: true,
+          code: "KeyF",
+          key: "f",
+          metaKey: isApple,
+          ctrlKey: !isApple,
+        }),
+      );
+    });
+
+    // 内联查找条出现；对话查找浮层（placeholder 为 quickPick.find.placeholder.*）不能出现。
+    const findInput = $(sel(TID_FORM_FIND_INPUT));
+    await findInput.waitForDisplayed({ timeout: 15000 });
+    expect(
+      await browser.execute(
+        (placeholders) =>
+          Array.from(document.querySelectorAll<HTMLInputElement>("input")).some((input) =>
+            placeholders.includes(input.placeholder),
+          ),
+        ["搜索消息...", "Search messages...", "搜索文件变更...", "Search file changes..."],
+      ),
+    ).toBe(false);
+
+    // 输入即搜：1/3；镜像层渲染当前命中 mark 并展示首个命中词。
+    await findInput.setValue("alpha");
+    await browser.waitUntil(
+      () => browser.execute(() => document.body.innerText.includes("1/3")),
+      { timeout: 15000, timeoutMsg: "计数没有出现 1/3" },
+    );
+    await browser.waitUntil(
+      () =>
+        browser.execute(() => {
+          const mark = document.querySelector<HTMLElement>('[data-testid="form-find-active"]');
+          return mark !== null && mark.textContent === "alpha";
+        }),
+      { timeout: 15000, timeoutMsg: "镜像层当前命中 mark 没有出现" },
+    );
+    // Enter → 2/3；Shift+Enter → 回到 1/3。
+    await browser.keys("Enter");
+    await browser.waitUntil(
+      () => browser.execute(() => document.body.innerText.includes("2/3")),
+      { timeout: 15000, timeoutMsg: "Enter 没有切到 2/3" },
+    );
+    await browser.keys(["Shift", "Enter"]);
+    await browser.waitUntil(
+      () => browser.execute(() => document.body.innerText.includes("1/3")),
+      { timeout: 15000, timeoutMsg: "Shift+Enter 没有回到 1/3" },
+    );
+
+    // 当前命中词在原生 textarea 里被选中：第 1 处 alpha 区间 [0,5)。
+    const selection = await browser.execute(() => {
+      const textarea = document.querySelector<HTMLTextAreaElement>('[data-testid="settings-system-prompt-body"]');
+      return textarea ? [textarea.selectionStart, textarea.selectionEnd] : null;
+    });
+    expect(selection).toEqual([0, 5]);
+
+    // 切到页面底部的第 3 处命中：3/3 计数出现，镜像 mark 跟随切换。
+    await browser.keys("Enter");
+    await browser.waitUntil(
+      () =>
+        browser.execute(() => {
+          const mark = document.querySelector<HTMLElement>('[data-testid="form-find-active"]');
+          if (mark === null) return false;
+          return document.body.innerText.includes("3/3") && mark.textContent === "alpha";
+        }),
+      { timeout: 15000, timeoutMsg: "Enter 没有切到第 3 处命中" },
+    );
+    // 等待 smooth 滚动落定：命中 mark 进入滚动容器视口。
+    await browser.waitUntil(
+      () =>
+        browser.execute(() => {
+          const mark = document.querySelector<HTMLElement>('[data-testid="form-find-active"]');
+          if (mark === null) return false;
+          // 向上找设置页的滚动容器（overflow-y-auto 的 main 或其祖先）。
+          let ancestor: HTMLElement | null = mark.parentElement;
+          while (ancestor !== null && ancestor.scrollHeight <= ancestor.clientHeight + 1) {
+            ancestor = ancestor.parentElement;
+          }
+          if (ancestor === null) return false;
+          const rect = mark.getBoundingClientRect();
+          const containerRect = ancestor.getBoundingClientRect();
+          return rect.top >= containerRect.top && rect.bottom <= containerRect.bottom;
+        }),
+      { timeout: 15000, timeoutMsg: "第 3 处命中没有滚动进入视口" },
+    );
+    // 滚动后 sticky 查找条仍钉在视口内（不被滚出画面）。
+    const findBarVisible = await browser.execute(() => {
+      const findBar = document.querySelector<HTMLElement>('[data-testid="form-find-input"]');
+      if (findBar === null) return false;
+      const rect = findBar.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= window.innerHeight;
+    });
+    expect(findBarVisible).toBe(true);
+
+    // Esc 关闭查找条，焦点回到正文编辑框；再按 Ctrl+F 仍在设置页（不切走工作区）。
+    await findInput.click();
+    await browser.keys("Escape");
+    await findInput.waitForDisplayed({ timeout: 15000, reverse: true });
+    const active = await browser.execute(
+      () =>
+        document.querySelector<HTMLTextAreaElement>(
+          '[data-testid="settings-system-prompt-body"]',
+        ) === document.activeElement,
+    );
+    expect(active).toBe(true);
+    expect(await $(sel(TID_SETTINGS_PAGE)).isDisplayed()).toBe(true);
   });
 });

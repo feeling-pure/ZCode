@@ -3971,6 +3971,7 @@ const enUS: Record<string, string> = {
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
     "Content exceeds the 100 KB limit the Agent reads; anything beyond it is ignored. Trim before saving.",
+  "settings.form.find.placeholder": "Find",
   "settings.systemPrompt.title": "System prompt",
   "settings.systemPrompt.description":
     "Manage system prompt templates. The enabled template replaces the built-in ZCode system prompt and applies only to new conversations; remote devices need separate configuration.",

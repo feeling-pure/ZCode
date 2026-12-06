@@ -436,6 +436,14 @@ export const TID_SETTINGS_SYSTEM_PROMPT_SECTION_RESET = "settings-system-prompt-
 export const TID_SETTINGS_SYSTEM_PROMPT_SAVE = "settings-system-prompt-save";
 /** 系统提示词模板取消按钮 */
 export const TID_SETTINGS_SYSTEM_PROMPT_CANCEL = "settings-system-prompt-cancel";
+/** 表单内联查找条输入框（SettingsFormTextarea 的 Cmd/Ctrl+F 查找） */
+export const TID_FORM_FIND_INPUT = "form-find-input";
+/** 表单内联查找条「上一个结果」按钮 */
+export const TID_FORM_FIND_PREVIOUS = "form-find-previous";
+/** 表单内联查找条「下一个结果」按钮 */
+export const TID_FORM_FIND_NEXT = "form-find-next";
+/** 表单内联查找条关闭按钮 */
+export const TID_FORM_FIND_CLOSE = "form-find-close";
 /** 常规设置中的增强 Find/Grep 开关 */
 export const TID_SETTINGS_TOOL_SEARCH_SELECT = "settings-tool-search-select";
 export const TID_SETTINGS_TOOL_SEARCH_OPTION = "settings-tool-search-option";

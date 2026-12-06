@@ -5,6 +5,7 @@ import {
   isShiftOnlyPrintableBinding,
   isShortcutRecordingActive,
   matchesShortcutBinding,
+  readOwnedShortcutCommandIds,
 } from "@/shortcuts/bindings.js";
 import { useEffectiveShortcutBindings } from "@/shortcuts/useShortcutBindings.js";
 
@@ -39,12 +40,21 @@ export function useAppKeyboard(handlers: AppKeyboardHandlers) {
       // 纯 Shift+可打印键绑定（如 Shift+f）与「输入大写字母」是同一物理事件，
       // 焦点在可编辑元素（聊天输入框/搜索框/终端）时跳过这类绑定，否则用户打不出对应大写字母。
       const editableTarget = isEditableShortcutEventTarget(event.target);
+      // 目标元素声明本地接管（如 SettingsFormTextarea 的 Cmd/Ctrl+F 内联查找）：该命令
+      // 全局分发让位，由本地实现处理；preventDefault 由声明者自己负责。
+      const ownedCommandIds = readOwnedShortcutCommandIds(event.target);
       for (const entry of SHORTCUT_COMMANDS) {
         if (entry.channel !== "window") {
           continue;
         }
         // composer 作用域命令由输入框的 Lexical 插件消费，全局分发零感知
         if (entry.scope === "composer") {
+          continue;
+        }
+        // 本地接管优先级最高：该命令全局分发让位，由声明者自己 preventDefault 并处理。
+        // 这里不能再 preventDefault —— capture 阶段先于元素自身的 onKeyDown，提前标记
+        // defaultPrevented 会让声明者的处理函数（收到 true 时短路）拿不到这次按键。
+        if (ownedCommandIds.has(entry.id)) {
           continue;
         }
         const handler = currentHandlers[entry.id];
