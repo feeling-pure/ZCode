@@ -203,6 +203,24 @@ export function isEditableShortcutEventTarget(target: EventTarget | null): boole
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
+/**
+ * 读取事件目标声明的「本地接管」全局快捷键命令 id 集合。
+ * 目标（或其祖先）通过 `data-shortcut-owner="cmd1 cmd2"` 声明某命令在自身聚焦时由本地
+ * 实现处理，全局分发（useAppKeyboard）对该命令让位。声明者必须自己完成 preventDefault，
+ * 否则 Web 端会露出浏览器默认行为。无 DOM 环境恒返回空集。
+ */
+export function readOwnedShortcutCommandIds(target: EventTarget | null): Set<string> {
+  if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) {
+    return new Set();
+  }
+  const owner = target.closest<HTMLElement>("[data-shortcut-owner]");
+  const raw = owner?.getAttribute("data-shortcut-owner");
+  if (!raw) {
+    return new Set();
+  }
+  return new Set(raw.split(/\s+/).filter(Boolean));
+}
+
 /** 键匹配：event.key 小写比较优先，event.code 兜底（macOS Option 改写、非 US 布局）。 */
 function eventMatchesKey(event: Pick<ShortcutBindingEvent, "key" | "code">, key: string): boolean {
   if (event.key === key) {

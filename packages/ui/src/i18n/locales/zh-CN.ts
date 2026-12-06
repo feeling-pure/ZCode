@@ -3707,6 +3707,7 @@ const zhCN: Record<string, string> = {
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
     "内容超出 Agent 读取上限 100 KB，超出部分不会生效；请精简后再保存。",
+  "settings.form.find.placeholder": "查找",
   "settings.systemPrompt.title": "系统提示词",
   "settings.systemPrompt.description":
     "管理 Agent 的系统提示词模板。启用的模板会替换 ZCode 内置系统提示词，仅对之后新建的会话生效；远程设备需单独配置。",

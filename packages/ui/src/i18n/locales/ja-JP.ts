@@ -5448,6 +5448,7 @@ const jaJP: Record<string, string> = {
   "settings.subagents.form.background.description":
     "モデルから要求された場合に、サブエージェントをバックグラウンドタスクとして実行できるようにします。",
   "settings.subagents.form.injectAgentsMd.label": "AGENTS.md を挿入",
+  "settings.form.find.placeholder": "検索",
   "settings.subagents.form.systemPrompt.label": "システムプロンプト",
   "settings.subagents.form.systemPrompt.placeholder":
     "このサブエージェントの役割とルールを記述してください...",

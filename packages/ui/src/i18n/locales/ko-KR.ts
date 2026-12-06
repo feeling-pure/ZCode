@@ -5321,6 +5321,7 @@ const koKR: Record<string, string> = {
   "settings.subagents.form.background.description":
     "모델이 요청하면 하위 에이전트가 백그라운드 작업으로 실행되도록 허용합니다.",
   "settings.subagents.form.injectAgentsMd.label": "AGENTS.md 주입",
+  "settings.form.find.placeholder": "찾기",
   "settings.subagents.form.systemPrompt.label": "시스템 프롬프트",
   "settings.subagents.form.systemPrompt.placeholder":
     "이 하위 에이전트의 역할과 규칙을 설명하세요...",
